@@ -9,31 +9,31 @@ class MyHomePage extends StatefulWidget {
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
+
 class _MyHomePageState extends State<MyHomePage> {
-
-
-List<Widget> _renderButtons(int floors, Function callback, BuildContext context) {
+  List<Widget> _renderButtons({required lowestFloor, required int topFloor, required Function callback}) {
     List<Widget> buttons = [];
 
-    for (int i = 0; i <= floors; i++) {
+    for (int i = lowestFloor; i <= topFloor; i++) {
       buttons.add(
         Padding(
           padding: const EdgeInsets.all(20.0),
           child: ElevatedButton(
-            onPressed: () => callback(i , context)),
+            onPressed: () => setState(() {
+              callback(i);
+            }),
             child: Text('$i', style: TextStyle(fontSize: 18)),
           ),
-
+        ),
       );
     }
     return buttons;
   }
 
+  final elevator = MyElevator(lowestFloor: 0, topFloor: 9);
+
   @override
   Widget build(BuildContext context) {
-
-  final elevator = MyElevator();
- 
     return Scaffold(
       backgroundColor: Colors.teal,
       body: SafeArea(
@@ -45,17 +45,19 @@ List<Widget> _renderButtons(int floors, Function callback, BuildContext context)
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(Icons.arrow_drop_up, size: 40, color: Colors.white),
+                  Icon(elevator.isGoingUp ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 40, color: Colors.white),
                   Text(elevator.currentFloor.toString(), style: TextStyle(fontSize: 25, color: Colors.white)),
-                  const Text('Door: closed', style: TextStyle(fontSize: 25, color: Colors.white)),
+                  Text(elevator.queue.toString(), style: TextStyle(fontSize: 25, color: Colors.white)),
+                  Text("Door : ${elevator.isDoorOpen ? 'Open' : 'closed'} ", style: TextStyle(fontSize: 25, color: Colors.white)),
                 ],
               ),
             ),
-            Wrap(children: _renderButtons(elevator.totalFloors, elevator.goToFloor ,  )),
+            Wrap(
+              children: _renderButtons(lowestFloor: elevator.lowestFloor, topFloor: elevator.topFloor, callback: elevator.addToQueue),
+            ),
           ],
         ),
       ),
     );
   }
 }
-
