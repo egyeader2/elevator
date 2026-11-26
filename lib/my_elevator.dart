@@ -1,118 +1,114 @@
-// ||
-// &&
-// ==
-// !
-
-// ++
-// --
-
-// :
-// const
-// final
-
-// named parameter and positional parameter
-
+// 🛗 The elevator brain: works in any building
 class MyElevator {
   final int lowestFloor;
   final int topFloor;
 
-  // internal
-
+  int currentFloor = 0;
   bool isDoorOpen = false;
   bool isMoving = false;
-  bool isGoingUp = false;
 
-  List<int> queue = [];
+  List<int> queue = []; // 🚶🚶🚶 first come, first served
 
-  int currentFloor;
+  Function onChange = () {}; // 🔔 the screen puts its setState here
 
-  MyElevator({required this.lowestFloor, required this.topFloor}) : currentFloor = lowestFloor;
+  MyElevator(this.lowestFloor, this.topFloor);
 
-  bool weAreAtTheSameFloor(int floor) {
+  // 🧍 inside the cabin: someone presses a floor
+  void pressInside(int floor) {
     if (floor == currentFloor) {
-      openDoor();
-      print('we aleady in this floor');
-      return true;
+      print('🙂 We are already on floor $floor');
+      return;
     }
-    return false;
-  }
-
-  void callFloor(int floor) {
-    if (weAreAtTheSameFloor(floor)) return;
     addToQueue(floor);
   }
 
-  Future<void> openDoor() async {
-    if (isDoorOpen || isMoving) return;
-    print('door is opening...');
-    await wait(3);
-    isDoorOpen = true;
-    print('door is now opened');
-  }
-
-  Future<void> closeDoor() async {
-    if (!isDoorOpen || isMoving) return;
-
-    print('door is closing...');
-    await wait(3);
-    isDoorOpen = false;
-    print('door is now closed');
-  }
-
-  Future<void> doorLoop() async {
-    await openDoor();
-    await wait(10);
-    await closeDoor();
+  // 🛎️ outside: someone on a floor calls the elevator
+  void callFrom(int floor) {
+    if (floor == currentFloor && isDoorOpen) {
+      print('🙂 The door is open, come in');
+      return;
+    }
+    addToQueue(floor);
   }
 
   void addToQueue(int floor) {
-    if (weAreAtTheSameFloor(floor)) {
+    if (floor < lowestFloor || floor > topFloor) {
+      print('⛔ There is no floor $floor');
       return;
-    } else if (floor < lowestFloor || floor > topFloor) {
-      print('this floor is not available');
-      return;
-    } else if (queue.contains(floor)) {
-      print('this floor is already requested');
+    }
+    if (queue.contains(floor)) {
+      print('⏳ Floor $floor is already in the queue');
       return;
     }
     queue.add(floor);
+    print('➕ Floor $floor joins the queue $queue');
+    onChange();
     run();
   }
 
-  Future<void> wait(int seconds) async => await Future.delayed(Duration(seconds: seconds));
-
+  // 🎬 serve the queue, one trip at a time
   Future<void> run() async {
-    while (queue.isNotEmpty) {
-      await _goToFloor(queue.first);
-      queue.removeAt(0);
+    if (isMoving) {
+      return; // 🛡️ a trip is already running, it will reach the new floor
     }
-  }
-
-  Future<void> _goToFloor(int targetFloor) async {
-    await closeDoor();
     isMoving = true;
 
-    if (targetFloor > currentFloor) {
-      isGoingUp = true;
-      while (currentFloor < targetFloor) {
-        print('going to floor ${currentFloor + 1} ');
-        await wait(2);
+    while (queue.isNotEmpty) {
+      int target = queue.first;
+
+      while (currentFloor < target) {
+        await wait(1);
         currentFloor = currentFloor + 1;
-        print('we are at floor $currentFloor');
+        print('⬆️ floor $currentFloor');
+        onChange();
       }
-      isMoving = false;
-      await doorLoop();
-    } else if (targetFloor < currentFloor) {
-      isGoingUp = false;
-      while (currentFloor > targetFloor) {
-        print('going to floor ${currentFloor + 1}');
-        await Future.delayed(Duration(seconds: 4));
+      while (currentFloor > target) {
+        await wait(1);
         currentFloor = currentFloor - 1;
+        print('⬇️ floor $currentFloor');
+        onChange();
       }
-      isMoving = false;
-      await doorLoop();
-    } else {
-      print('we are already on floor $targetFloor');
+
+      queue.removeAt(0);
+      print('🔔 Ding! Floor $currentFloor');
+      await openDoor(); // 2 seconds to get in or out
+      await closeDoor();
     }
+
+    isMoving = false;
+    onChange();
   }
+
+  Future<void> openDoor() async {
+    if (isDoorOpen) {
+      return;
+    }
+    isDoorOpen = true;
+    print('🚪 Door opens');
+    onChange();
+    await wait(2);
+  }
+
+  Future<void> closeDoor() async {
+    if (!isDoorOpen) {
+      return;
+    }
+    isDoorOpen = false;
+    print('🚪 Door closes');
+    onChange();
+    await wait(1);
+  }
+
+  // ⬆️ ⬇️ where are we going?
+  String arrow() {
+    if (queue.isEmpty || queue.first == currentFloor) {
+      return '⏺️';
+    }
+    if (queue.first > currentFloor) {
+      return '⬆️';
+    }
+    return '⬇️';
+  }
+
+  Future<void> wait(int seconds) => Future.delayed(Duration(seconds: seconds));
 }
